@@ -1,0 +1,8 @@
+{
+  "name": "papeleria-escolar-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "api": "node server.mjs"
+  }
+}
