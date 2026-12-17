@@ -1,4 +1,4 @@
-export type Seccion = 'Kínder' | 'Primaria' | 'Secundaria' | 'Preparatoria'
+export type Seccion = 'Kínder' | 'Primaria' | 'Secundaria' | 'Preparatoria' | 'Administrativo'
 export type EstadoPedido = 'Borrador' | 'Pendiente' | 'Aprobado' | 'Preparando' | 'Listo' | 'Rechazado'
 export type Vista = 'solicitante' | 'director' | 'cajero' | 'notificacion'
 
@@ -7,6 +7,8 @@ export interface Producto {
   nombre: string
   descripcion: string
   precio: number
+  unidad: string
+  stock: number
 }
 
 export interface Solicitante {

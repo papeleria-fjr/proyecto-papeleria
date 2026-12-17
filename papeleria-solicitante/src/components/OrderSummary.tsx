@@ -1,13 +1,14 @@
-import { productos } from '../data/productos'
+import type { Producto } from '../types'
 
 interface Props {
   cantidades: Record<number, number>
   cambiarCantidad: (id: number, cantidad: number) => void
   enviar: () => void
   seccion: string
+  productos: Producto[]
 }
 
-export function OrderSummary({ cantidades, cambiarCantidad, enviar, seccion }: Props) {
+export function OrderSummary({ cantidades, cambiarCantidad, enviar, seccion, productos }: Props) {
   const elegidos = productos.filter(p => cantidades[p.id] > 0)
   return <aside className="card resumen">
     <h2>Resumen del pedido</h2><p className="muted">{elegidos.length} materiales seleccionados</p>

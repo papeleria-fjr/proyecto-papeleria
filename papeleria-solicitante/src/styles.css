@@ -47,12 +47,53 @@ body{background:#e8edf4}.header{background:#0b1f3a;border-bottom:3px solid #c99a
 .coffee-extra-description label{display:block;color:var(--muted);font-size:13px;font-weight:600}
 .coffee-extra-description label span{font-weight:400}
 .coffee-extra-description textarea.control{height:auto;min-height:110px;padding:12px;resize:vertical}
+.maintenance-page{width:min(100%,1440px);margin:0 auto;padding:clamp(26px,4vw,54px) clamp(18px,4vw,64px) 64px;background:var(--request-blue)}
+.maintenance-intro{width:100%;max-width:1280px;margin:0 auto 28px;text-align:left}
+.maintenance-eyebrow{display:inline-block;margin-bottom:9px;color:#946c12;font-size:12px;font-weight:800;letter-spacing:1.6px}
+.maintenance-intro h1{margin:0;color:#0b1f3a;font-size:clamp(30px,4vw,42px);font-weight:800;letter-spacing:-1.1px;line-height:1.14}
+.maintenance-intro p{margin:10px 0 0;color:#53647a;font-size:17px;line-height:1.55}
+.maintenance-form{display:grid;gap:20px;max-width:1280px;margin:0 auto}
+.maintenance-card{padding:clamp(18px,2.5vw,30px);border:1px solid #d7e0ec;border-radius:18px;box-shadow:0 6px 20px rgba(11,31,58,.07)}
+.maintenance-card-heading{display:flex;align-items:flex-start;gap:13px;margin-bottom:22px}
+.maintenance-step{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:#fff4d6;color:#946c12;font-size:15px;font-weight:800}
+.maintenance-card-heading h2{margin:1px 0 0;color:#0b1f3a;font-size:20px;letter-spacing:-.3px}
+.maintenance-card-heading p{margin:5px 0 0;color:#667085;font-size:14px;line-height:1.45}
+.maintenance-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
+.maintenance-fields label,.maintenance-description-label{display:grid;gap:8px;min-width:0;color:#344765;font-size:14px;font-weight:700}
+.maintenance-fields .control,.maintenance-description .control{width:100%;height:50px;margin:0;border:1px solid #cbd7e7;border-radius:10px;background:#fbfcfe;color:#0b1f3a;font-size:15px}
+.maintenance-fields .control:focus,.maintenance-description .control:focus{outline:3px solid rgba(201,154,46,.2);border-color:#c99a2e}
 .maintenance-location{grid-column:span 2}
-.maintenance-description{max-width:900px}
-.maintenance-description .muted{margin:7px 0 12px;font-size:13px;line-height:1.5}
-.maintenance-description textarea.control{min-height:150px}
+.maintenance-description{max-width:none}
+.maintenance-description-label{margin:0 0 8px}
+.maintenance-description textarea.control{height:auto;min-height:166px;padding:14px;resize:vertical;line-height:1.55}
+.maintenance-hint{display:block;margin-top:8px;color:#77859a;font-size:12px}
+.maintenance-form-actions{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 2px}
+.maintenance-form-actions p{margin:0;color:#667085;font-size:13px;line-height:1.45}
+.maintenance-form-actions .btn{min-height:48px;padding:12px 22px;background:#0b1f3a;color:#fff;font-size:14px}
+.maintenance-form-actions .btn:hover:not(:disabled){background:#173b68}
+.maintenance-feedback{margin:0}
+.coffee-request-page .maintenance-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.coffee-request-page .maintenance-fields label{min-width:0}
+.paper-requester-card{max-width:1280px;margin:0 auto 22px}
+.paper-requester-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+.paper-products-section{max-width:1280px;margin:26px auto 0}
+.paper-products-section>.maintenance-card-heading{margin-bottom:16px}
+.paper-request-page .request-grid{align-items:start;gap:20px}
+.paper-request-page .catalogo,.paper-request-page .resumen{min-width:0;padding:clamp(18px,2.5vw,28px);border:1px solid #d7e0ec;border-radius:18px;box-shadow:0 6px 20px rgba(11,31,58,.07)}
+.paper-request-page .catalogo h2,.paper-request-page .resumen h2{color:#0b1f3a;font-size:20px;letter-spacing:-.3px}
+.paper-request-page .catalogo>.control{height:48px;margin:14px 0 2px;border:1px solid #cbd7e7;border-radius:10px}
+.paper-request-page .product-list{gap:10px;margin-top:14px}
+.paper-request-page .product{min-width:0;border:1px solid #e1e7ef;border-radius:12px;background:#f8faff}
+.paper-request-page .product>div:first-child{min-width:0;overflow-wrap:anywhere}
+.paper-request-page .resumen{position:sticky;top:18px;align-self:start}
+.paper-request-page .summary-items{min-height:120px}
+.paper-request-page .resumen .btn-primary{min-height:48px;border-radius:10px;background:#0b1f3a;color:#fff}
+.paper-request-page .resumen .btn-primary:hover:not(:disabled){background:#173b68}
 @media(max-width:850px){.request-tabs{padding:10px 18px;overflow:auto}.request-tabs button{white-space:nowrap}.coffee-fields,.coffee-product-list{grid-template-columns:1fr}.coffee-fields{margin-top:20px}}
-@media(max-width:850px){.maintenance-location{grid-column:auto}}
+@media(max-width:850px){.maintenance-page{padding:25px 18px 40px}.maintenance-intro{margin-bottom:20px}.maintenance-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.maintenance-location{grid-column:span 2}}
+@media(max-width:850px){.coffee-request-page .maintenance-fields,.paper-requester-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-products-section{margin-top:22px}.paper-request-page .resumen{position:static}}
+@media(max-width:560px){.maintenance-page{padding:22px 14px 32px}.maintenance-intro h1{font-size:30px}.maintenance-intro p{font-size:15px}.maintenance-form{gap:14px}.maintenance-card{padding:18px 15px;border-radius:14px}.maintenance-card-heading{gap:10px;margin-bottom:17px}.maintenance-card-heading h2{font-size:18px}.maintenance-card-heading p{font-size:13px}.maintenance-fields{grid-template-columns:1fr;gap:15px}.maintenance-location{grid-column:auto}.maintenance-fields label,.maintenance-description-label{font-size:13px}.maintenance-fields .control,.maintenance-description .control{height:46px;font-size:14px}.maintenance-description textarea.control{min-height:145px}.maintenance-form-actions{align-items:stretch;flex-direction:column-reverse;gap:10px}.maintenance-form-actions .btn{width:100%}.maintenance-form-actions p{text-align:center;font-size:12px}}
+@media(max-width:560px){.coffee-request-page .maintenance-fields,.paper-requester-fields{grid-template-columns:1fr}.paper-requester-card{margin-bottom:16px}.paper-products-section{margin-top:18px}.paper-request-page .catalogo,.paper-request-page .resumen{padding:18px 15px}.paper-request-page .request-grid{gap:14px}}
 .header{height:96px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .header-brand{display:flex;align-items:center;gap:20px;min-width:0}
 .header-logo{display:block;width:150px;height:86px;margin:0;object-fit:contain;object-position:left center;flex:0 0 auto}
@@ -64,3 +105,83 @@ body{background:#e8edf4}.header{background:#0b1f3a;border-bottom:3px solid #c99a
 .request-tabs button:focus-visible{outline:3px solid rgba(201,154,46,.45);outline-offset:2px}
 @media(max-width:850px){.header{height:auto;min-height:82px;padding:10px 18px;gap:12px}.header-brand{gap:12px}.header-logo{width:112px;height:62px}.header-brand strong{max-width:220px;white-space:normal;font-size:14px;line-height:1.3}.header-context{display:none}.request-tabs{padding:10px 18px;gap:8px}.request-tabs button{min-height:44px;padding:10px 14px;font-size:13px}}
 @media(max-width:430px){.header{align-items:center}.header-logo{width:92px;height:54px}.header-brand{gap:8px}.header-brand strong{max-width:178px;font-size:12px}.request-tabs{gap:7px}.request-tabs button{padding:9px 11px;font-size:12px}}
+
+/* Inversión de superficies para la app solicitante: encabezado claro y área de trabajo azul. */
+:root{--request-blue:#e8eef7;--request-blue-deep:#dce6f3}
+body{background:var(--request-blue)}
+.header{background:#fff;border-bottom:3px solid #c99a2e;color:#0b1f3a}
+.header strong{color:#0b1f3a}
+.header span{color:#53647a}
+.page,.soft-page,.notification-page{background:var(--request-blue);color:#0b1f3a}
+.page{min-height:calc(100vh - 160px)}
+.request-tabs{background:var(--request-blue-deep);border-bottom:1px solid #cbd7e7}
+.request-tabs button{border-color:#c4d1e2;background:#fff;color:#0b1f3a}
+.request-tabs button.active{background:#0b1f3a;border-color:#0b1f3a;color:#fff}
+.request-tabs button:hover:not(.active){background:#f8faff;border-color:#c99a2e}
+.card,.ready-card{background:#fff;border-color:#d7e0ec;box-shadow:0 5px 18px rgba(11,31,58,.08)}
+.control{border-color:#cbd7e7;background:#fbfcfe;color:#0b1f3a}
+.product,.coffee-product{background:#f8faff;border-color:#d7e0ec}
+.table-head{background:#0b1f3a;color:#e1b341}
+.subtitle,.muted{color:#53647a}
+@media(max-width:850px){.page{min-height:calc(100vh - 126px)}}
+
+/* Pulido para teléfonos estrechos y contenido largo. */
+@media(max-width:700px){
+  .page,.soft-page,.notification-page{min-width:0;padding:20px 14px}
+  .page-title-row{align-items:flex-start;gap:12px;flex-direction:column}
+  .page-title-row h1{font-size:clamp(23px,7vw,30px);overflow-wrap:anywhere}
+  .card,.ready-card{min-width:0;padding:18px 15px;border-radius:14px}
+  .stats,.request-grid,.coffee-fields{grid-template-columns:minmax(0,1fr)}
+  .filters,.actions,.coffee-submit,.form-actions{flex-wrap:wrap;gap:10px}
+  .filters>*{min-width:0;max-width:100%}
+  .orders-table,.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .orders-table table{min-width:680px}
+  .material-row,.summary-row,.detail-row{min-width:0;gap:10px}
+  .material-row>*{min-width:0;overflow-wrap:anywhere}
+  .btn,.btn-primary,.btn-danger,.btn-soft{min-height:44px}
+}
+@media(max-width:430px){
+  .page,.soft-page,.notification-page{padding:16px 11px}
+  .header{padding:9px 11px;gap:8px}
+  .header-logo{width:76px;height:48px}
+  .header-brand strong{max-width:calc(100vw - 130px);font-size:11px}
+  .request-tabs{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+  .request-tabs button{flex:0 0 auto;white-space:nowrap}
+  .card,.ready-card{padding:15px 12px}
+  .actions>* ,.coffee-submit>*{width:100%}
+  .product-action{flex-wrap:wrap}
+}
+
+/* El formulario de papelería mantiene una jerarquía clara desde los datos hasta el envío. */
+.paper-request-page{max-width:1440px}
+.paper-request-page .maintenance-intro{max-width:1280px;margin-bottom:24px}
+.paper-request-page .paper-requester-card{margin-bottom:20px}
+.paper-request-page .paper-products-section{margin-top:0}
+.paper-request-page .request-grid{grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr);gap:20px}
+.paper-request-page .maintenance-card-heading{padding-bottom:16px;border-bottom:1px solid #edf0f4}
+.paper-request-page .paper-search-label{display:grid;gap:7px;color:#344765;font-size:13px;font-weight:700}
+.paper-request-page .catalogo>.paper-search-label .control{height:48px;margin:0;border:1px solid #cbd7e7;border-radius:9px;background:#fbfcfe;font-size:14px}
+.paper-request-page .catalogo>.paper-search-label .control:focus{outline:3px solid rgba(201,154,46,.18);border-color:#c99a2e}
+.paper-request-page .product-list{gap:9px;margin-top:14px}
+.paper-request-page .product{min-height:64px;padding:12px 14px;border-radius:9px;background:#fbfcfe}
+.paper-request-page .product strong{color:#182f4d;font-size:14px;line-height:1.45}
+.paper-request-page .product-action .btn{min-height:40px;padding:9px 13px;border-radius:8px;font-size:12px}
+.paper-request-page .resumen h2{padding-bottom:14px;border-bottom:1px solid #edf0f4}
+.paper-request-page .resumen>.muted{margin:12px 0;color:#667085;font-size:13px}
+.paper-request-page .summary-items{max-height:360px;min-height:100px;overflow:auto}
+.paper-request-page .summary-row{gap:12px;border-bottom:1px solid #edf0f4;color:#344765;font-size:13px;line-height:1.4}
+.paper-request-page .summary-row>span{min-width:0;overflow-wrap:anywhere}
+.paper-request-page .stepper{flex:0 0 auto;border:1px solid #e1e7ef;background:#f5f7fa}
+.paper-request-page .stepper button{width:32px;height:34px;color:#173b68;font-size:17px}
+.paper-request-page .stepper b{min-width:22px;text-align:center;font-size:13px}
+.paper-request-page .notice{margin-top:10px;padding:12px;border-radius:8px;font-size:12px;line-height:1.5}
+.paper-request-page .empty,.paper-request-page .paper-no-products{padding:18px 12px;color:#667085;font-size:13px;line-height:1.5;text-align:center}
+.paper-request-page .resumen .btn-primary{margin-top:12px}
+@media(max-width:850px){
+  .paper-request-page .request-grid{grid-template-columns:minmax(0,1fr)}
+  .paper-request-page .resumen{position:static}
+  .paper-request-page .summary-items{max-height:none}
+}
+
+.request-tabs button{display:inline-flex;align-items:center;gap:8px}
+.request-tabs button svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { productosCoffeeBreak } from '../data/productosCoffeeBreak'
 import type { Seccion } from '../types'
+import { supabase, supabaseConfigError } from '../lib/supabase'
+import { explicarErrorSolicitud } from '../lib/errorSolicitud'
 
 const fechaHoy = () => {
   const fecha = new Date()
@@ -8,76 +9,68 @@ const fechaHoy = () => {
 }
 
 export function CoffeeBreakTemplate() {
-  const [cantidades, setCantidades] = useState<Record<number, number>>({})
   const [enviada, setEnviada] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
-  const seleccionados = productosCoffeeBreak.filter(producto => cantidades[producto.id] > 0)
-
-  function cambiarCantidad(id: number, cantidad: number) {
-    setCantidades(actuales => ({ ...actuales, [id]: Math.max(0, cantidad) }))
-    setEnviada(false)
-  }
-
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     setEnviada(false)
     setError('')
     const formulario = evento.currentTarget
     const datos = new FormData(formulario)
-    const baseApi = (import.meta.env.VITE_INTEGRATED_API_URL || '/api').replace(/\/$/, '')
+    if (!supabase) { setError(supabaseConfigError ? 'Falta configurar Supabase en .env.local.' : 'No hay conexión con Supabase.'); return }
     setEnviando(true)
     try {
-      const respuesta = await fetch(`${baseApi}/coffee-break-solicitudes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fecha: datos.get('fecha'), seccion: datos.get('seccion'), evento: datos.get('evento'),
-          personas: Number(datos.get('personas')), lugar: datos.get('lugar'), hora: datos.get('hora'),
-          solicitante: datos.get('solicitante'), descripcion: datos.get('descripcion'), materiales: seleccionados.map(producto => ({
-            producto: producto.nombre, cantidad: cantidades[producto.id],
-          })),
-        }),
+      const folio = `CB-${crypto.randomUUID().replace(/-/g, '').slice(0,12).toUpperCase()}`
+      const { error } = await supabase.from('solicitudes').insert({
+        folio, tipo: 'coffee_break', solicitante_nombre: String(datos.get('solicitante') || '').trim(),
+        solicitante_correo: String(datos.get('correo') || '').trim(), seccion: datos.get('seccion'), estado: 'Pendiente',
+        materiales: [],
+        datos_extra: { fecha: datos.get('fecha'), evento: datos.get('evento'), personas: Number(datos.get('personas')), lugar: datos.get('lugar'), hora: datos.get('hora'), productos_solicitados: String(datos.get('productos_solicitados') || '').trim(), descripcion: datos.get('descripcion') },
       })
-      if (!respuesta.ok) throw new Error('No se pudo registrar la solicitud en el sistema integrado.')
+      if (error) throw error
       setEnviada(true)
-      setCantidades({})
       formulario.reset()
-    } catch {
-      setError('No se pudo enviar la solicitud a Administración. Verifica que SISTEMA-PAPELERIA-INTEGRADO esté abierto e intenta de nuevo.')
+    } catch (error) {
+      setError(`No se pudo enviar la solicitud a Administración. ${explicarErrorSolicitud(error)}`)
     } finally {
       setEnviando(false)
     }
   }
 
-  return <main className="page coffee-page">
-      <h1>Solicitud para juntas Coffee Break</h1>
-      <p className="subtitle">Completa los datos de la junta y selecciona los productos disponibles en almacén.</p>
-      <form onSubmit={enviar}>
-        <section className="card coffee-fields">
-          <label>Fecha<input name="fecha" className="control" type="date" defaultValue={fechaHoy()} required /></label>
-          <label>Sección<select name="seccion" className="control" defaultValue="" required><option value="" disabled>Selecciona una sección</option>{(['Kínder', 'Primaria', 'Secundaria', 'Preparatoria'] as Seccion[]).map(seccion => <option key={seccion}>{seccion}</option>)}</select></label>
-          <label>Evento<input name="evento" className="control" type="text" placeholder="Nombre o motivo de la junta" required /></label>
-          <label>Personas<input name="personas" className="control" type="number" min="1" step="1" placeholder="Número de asistentes" required /></label>
-          <label>Lugar<input name="lugar" className="control" type="text" placeholder="Lugar de la junta" required /></label>
-          <label>Hora<input name="hora" className="control" type="time" required /></label>
-          <label className="coffee-requester">Solicita<input name="solicitante" className="control" type="text" placeholder="Nombre de quien solicita" required /></label>
-        </section>
-        <section className="card coffee-catalog">
-          <div><h2>Catálogo de Coffee Break</h2><p className="muted">Selecciona los productos de Coffee Break disponibles y sus cantidades.</p></div>
-          <div className="coffee-product-list">{productosCoffeeBreak.map(producto => <article className="coffee-product" key={producto.id}>
-            <div><strong>{producto.nombre}</strong><small>{producto.descripcion}</small></div>
-            <div className="stepper"><button type="button" aria-label={`Quitar ${producto.nombre}`} onClick={() => cambiarCantidad(producto.id, (cantidades[producto.id] || 0) - 1)}>−</button><b>{cantidades[producto.id] || 0}</b><button type="button" aria-label={`Agregar ${producto.nombre}`} onClick={() => cambiarCantidad(producto.id, (cantidades[producto.id] || 0) + 1)}>+</button></div>
-          </article>)}</div>
-          <p className="coffee-selected">{seleccionados.length ? seleccionados.map(producto => `${cantidades[producto.id]} × ${producto.nombre}`).join(' · ') : 'Aún no seleccionas productos.'}</p>
-        </section>
-        <section className="card coffee-extra-description">
-          <label htmlFor="coffee-extra-description">Descripción adicional <span>(opcional)</span></label>
-          <textarea id="coffee-extra-description" name="descripcion" className="control" rows={4} maxLength={1000} placeholder="Agrega productos o detalles que no estén en el catálogo…" />
-        </section>
-        <div className="coffee-submit"><button className="btn btn-primary" type="submit" disabled={!seleccionados.length || enviando}>{enviando ? 'Enviando a Administración…' : 'Enviar solicitud Coffee Break'}</button></div>
-        {error && <p className="coffee-error" role="alert">{error}</p>}
-        {enviada && <p className="coffee-success" role="status">Solicitud Coffee Break enviada correctamente a Administración.</p>}
-      </form>
-    </main>
+  return <main className="page maintenance-page coffee-request-page">
+    <header className="maintenance-intro">
+      <span className="maintenance-eyebrow">SERVICIOS PARA EVENTOS</span>
+      <h1>Solicitud de Coffee Break</h1>
+      <p>Comparte los datos de la junta y qué productos se necesitan para el evento.</p>
+    </header>
+    <form className="maintenance-form" onSubmit={enviar}>
+      <section className="card maintenance-card" aria-labelledby="coffee-details-title">
+        <div className="maintenance-card-heading"><span className="maintenance-step">1</span><div><h2 id="coffee-details-title">Datos de la junta</h2><p>Indica cuándo y dónde se realizará, y quién la solicita.</p></div></div>
+        <div className="maintenance-fields">
+          <label>Fecha del evento<input name="fecha" className="control" type="date" defaultValue={fechaHoy()} required /></label>
+          <label>Sección<select name="seccion" className="control" defaultValue="" required><option value="" disabled>Selecciona una sección</option>{(['Kínder', 'Primaria', 'Secundaria', 'Preparatoria', 'Administrativo'] as Seccion[]).map(seccion => <option key={seccion}>{seccion}</option>)}</select></label>
+          <label>Nombre del evento<input name="evento" className="control" type="text" placeholder="Nombre o motivo de la junta" required /></label>
+          <label>Número de asistentes<input name="personas" className="control" type="number" min="1" step="1" placeholder="Cantidad de personas" required /></label>
+          <label>Lugar<input name="lugar" className="control" type="text" placeholder="Edificio, salón o área" required /></label>
+          <label>Hora del evento<input name="hora" className="control" type="time" required /></label>
+          <label>Nombre de quien solicita<input name="solicitante" className="control" type="text" autoComplete="name" placeholder="Nombre completo" required /></label>
+          <label>Correo electrónico<input name="correo" className="control" type="email" autoComplete="email" maxLength={254} placeholder="nombre@escuela.edu.mx" required /></label>
+        </div>
+      </section>
+      <section className="card maintenance-card maintenance-description" aria-labelledby="coffee-products-title">
+        <div className="maintenance-card-heading"><span className="maintenance-step">2</span><div><h2 id="coffee-products-title">Productos que se necesitan</h2><p>Especifica los productos y sus cantidades para la junta.</p></div></div>
+        <label className="maintenance-description-label" htmlFor="coffee-products-request">Productos y cantidades</label>
+        <textarea id="coffee-products-request" name="productos_solicitados" className="control" rows={4} minLength={3} maxLength={2000} placeholder="Por ejemplo: café para 20 personas, vasos y azúcar…" required />
+      </section>
+      <section className="card maintenance-card maintenance-description" aria-labelledby="coffee-notes-title">
+        <div className="maintenance-card-heading"><span className="maintenance-step maintenance-step-optional">+</span><div><h2 id="coffee-notes-title">Notas adicionales <span>(opcional)</span></h2><p>Agrega indicaciones especiales para preparar el servicio.</p></div></div>
+        <label className="maintenance-description-label" htmlFor="coffee-extra-description">Indicaciones</label>
+        <textarea id="coffee-extra-description" name="descripcion" className="control" rows={3} maxLength={1000} placeholder="Detalles adicionales, si los hay…" />
+      </section>
+      <div className="maintenance-form-actions"><p>La solicitud se enviará a Administración para su revisión.</p><button className="btn btn-primary" type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</button></div>
+      {error && <p className="coffee-error maintenance-feedback" role="alert">{error}</p>}
+      {enviada && <p className="coffee-success maintenance-feedback" role="status">Solicitud Coffee Break enviada correctamente a Administración.</p>}
+    </form>
+  </main>
 }

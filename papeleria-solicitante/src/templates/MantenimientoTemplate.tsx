@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Seccion } from '../types'
+import { supabase, supabaseConfigError } from '../lib/supabase'
+import { explicarErrorSolicitud } from '../lib/errorSolicitud'
 
 const fechaHoy = () => {
   const fecha = new Date()
@@ -17,65 +19,54 @@ export function MantenimientoTemplate() {
     setError('')
     const formulario = evento.currentTarget
     const datos = new FormData(formulario)
-    const baseApi = (import.meta.env.VITE_INTEGRATED_API_URL || '/api').replace(/\/$/, '')
+    if (!supabase) { setError(supabaseConfigError ? 'Falta configurar Supabase en .env.local.' : 'No hay conexión con Supabase.'); return }
     setEnviando(true)
     try {
-      const url = `${baseApi}/mantenimiento-solicitudes`
-      const opciones: RequestInit = {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fecha: datos.get('fecha'),
-          seccion: datos.get('seccion'),
-          lugar: datos.get('lugar'),
-          solicitante: datos.get('solicitante'),
-          descripcion: datos.get('descripcion'),
-        }),
-      }
-      let respuesta: Response
-      try {
-        respuesta = await fetch(url, opciones)
-      } catch (error) {
-        if (baseApi !== '/api') throw error
-        // Permite enviar desde la app solicitante aunque el proxy local no pueda
-        // alcanzar el servidor integrado; su API habilita CORS para este flujo.
-        respuesta = await fetch(`http://${window.location.hostname}:5173/api/mantenimiento-solicitudes`, opciones)
-      }
-      if (respuesta.status >= 500 && baseApi === '/api') {
-        respuesta = await fetch(`http://${window.location.hostname}:5173/api/mantenimiento-solicitudes`, opciones)
-      }
-      if (!respuesta.ok) {
-        const detalle = await respuesta.json().catch(() => null) as { error?: string } | null
-        throw new Error(detalle?.error || `Administración respondió con error (${respuesta.status}).`)
-      }
+      const folio = `MT-${crypto.randomUUID().replace(/-/g, '').slice(0,12).toUpperCase()}`
+      const { error } = await supabase.from('solicitudes').insert({
+        folio, tipo: 'mantenimiento', solicitante_nombre: String(datos.get('solicitante') || '').trim(),
+        solicitante_correo: String(datos.get('correo') || '').trim(), seccion: datos.get('seccion'), materiales: [], estado: 'Pendiente',
+        datos_extra: { fecha: datos.get('fecha'), lugar: datos.get('lugar'), descripcion: datos.get('descripcion') },
+      })
+      if (error) throw error
       setEnviada(true)
       formulario.reset()
     } catch (error) {
-      const detalle = error instanceof Error ? error.message : ''
-      setError(`No se pudo enviar la solicitud a Administración. ${detalle || 'Verifica que SISTEMA-PAPELERIA-INTEGRADO esté abierto en el puerto 5173 e intenta de nuevo.'}`)
+      setError(`No se pudo enviar la solicitud a Administración. ${explicarErrorSolicitud(error)}`)
     } finally {
       setEnviando(false)
     }
   }
 
-  return <main className="page coffee-page">
-    <h1>COLEGIO FÉLIX DE JESÚS ROUGIER TAMPICO</h1>
-    <p className="subtitle">SOLICITUD DE MANTENIMIENTO</p>
-    <form onSubmit={enviar}>
-      <section className="card coffee-fields">
-        <label>Fecha<input name="fecha" className="control" type="date" defaultValue={fechaHoy()} required /></label>
-        <label>Sección<select name="seccion" className="control" defaultValue="" required><option value="" disabled>Selecciona una sección</option>{(['Kínder', 'Primaria', 'Secundaria', 'Preparatoria'] as Seccion[]).map(seccion => <option key={seccion}>{seccion}</option>)}</select></label>
-        <label>Solicita<input name="solicitante" className="control" type="text" maxLength={160} placeholder="Nombre de quien solicita" required /></label>
-        <label className="maintenance-location">Lugar<input name="lugar" className="control" type="text" maxLength={300} placeholder="Edificio, salón o área que requiere mantenimiento" required /></label>
+  return <main className="page maintenance-page">
+    <header className="maintenance-intro">
+      <span className="maintenance-eyebrow">SERVICIOS GENERALES</span>
+      <h1>Solicitud de mantenimiento</h1>
+      <p>Reporta una reparación o necesidad de mantenimiento. Administración dará seguimiento a tu solicitud.</p>
+    </header>
+    <form className="maintenance-form" onSubmit={enviar}>
+      <section className="card maintenance-card" aria-labelledby="maintenance-contact-title">
+        <div className="maintenance-card-heading"><span className="maintenance-step">1</span><div><h2 id="maintenance-contact-title">Datos de la solicitud</h2><p>Indica quién reporta y dónde se necesita atención.</p></div></div>
+        <div className="maintenance-fields">
+          <label>Fecha del reporte<input name="fecha" className="control" type="date" defaultValue={fechaHoy()} required /></label>
+          <label>Sección<select name="seccion" className="control" defaultValue="" required><option value="" disabled>Selecciona una sección</option>{(['Kínder', 'Primaria', 'Secundaria', 'Preparatoria', 'Administrativo'] as Seccion[]).map(seccion => <option key={seccion}>{seccion}</option>)}</select></label>
+          <label>Nombre de quien solicita<input name="solicitante" className="control" type="text" autoComplete="name" maxLength={160} placeholder="Nombre completo" required /></label>
+          <label>Correo electrónico<input name="correo" className="control" type="email" autoComplete="email" maxLength={254} placeholder="nombre@escuela.edu.mx" required /></label>
+          <label className="maintenance-location">Lugar que requiere atención<input name="lugar" className="control" type="text" maxLength={300} placeholder="Edificio, salón o área" required /></label>
+        </div>
       </section>
-      <section className="card coffee-extra-description maintenance-description">
-        <label htmlFor="maintenance-description">Descripción detallada</label>
-        <p className="muted">Explica qué mantenimiento se requiere y en dónde; incluye referencias que ayuden a localizar el área.</p>
-        <textarea id="maintenance-description" name="descripcion" className="control" rows={6} maxLength={2000} placeholder="Describe el problema, el área exacta y cualquier detalle relevante…" required />
+      <section className="card maintenance-card maintenance-description" aria-labelledby="maintenance-description-title">
+        <div className="maintenance-card-heading"><span className="maintenance-step">2</span><div><h2 id="maintenance-description-title">Describe lo que sucede</h2><p>Incluye el problema y cualquier referencia útil para localizarlo.</p></div></div>
+        <label className="maintenance-description-label" htmlFor="maintenance-description">Descripción del problema</label>
+        <textarea id="maintenance-description" name="descripcion" className="control" rows={5} maxLength={2000} placeholder="Por ejemplo: la lámpara del salón 12 no enciende desde ayer…" required />
+        <small className="maintenance-hint">Evita incluir información personal que no sea necesaria.</small>
       </section>
-      <div className="coffee-submit"><button className="btn btn-primary" type="submit" disabled={enviando}>{enviando ? 'Enviando a Administración…' : 'Enviar solicitud de mantenimiento'}</button></div>
-      {error && <p className="coffee-error" role="alert">{error}</p>}
-      {enviada && <p className="coffee-success" role="status">Solicitud de mantenimiento enviada correctamente a Administración.</p>}
+      <div className="maintenance-form-actions">
+        <p>La solicitud se enviará a Administración para su revisión.</p>
+        <button className="btn btn-primary" type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</button>
+      </div>
+      {error && <p className="coffee-error maintenance-feedback" role="alert">{error}</p>}
+      {enviada && <p className="coffee-success maintenance-feedback" role="status">Solicitud enviada correctamente a Administración.</p>}
     </form>
   </main>
 }

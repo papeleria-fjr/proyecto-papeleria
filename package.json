@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "api": "node server.mjs"
+    "integrado": "npm --prefix sistema-papeleria-integrado run dev",
+    "caja": "npm --prefix papeleria-caja run dev"
   }
 }
