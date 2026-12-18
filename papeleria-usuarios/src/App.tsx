@@ -135,6 +135,15 @@ export default function App() {
     return null
   }
 
+  const cambiarMiContrasena = async (actual: string, password: string): Promise<string | null> => {
+    if (!supabase) return 'No hay conexión con Supabase.'
+    const { error } = await supabase.auth.updateUser({ current_password: actual, password })
+    if (!error) return null
+    if (error.code === 'reauthentication_needed') return 'Vuelve a iniciar sesión antes de cambiar tu contraseña.'
+    if (error.code === 'weak_password') return 'Elige una contraseña más segura.'
+    return 'No se pudo cambiar tu contraseña. Verifica la contraseña actual y vuelve a intentarlo.'
+  }
+
   const cambiarContrasena = async (userId: string, password: string): Promise<string | null> => {
     if (!supabase) return 'No hay conexión con Supabase.'
     const { data, error } = await supabase.functions.invoke('gestion-usuarios', {
@@ -184,7 +193,7 @@ export default function App() {
     </header>
     <main className="manager-main">
       {errorLista && <p className="user-manager-message error" role="alert">{errorLista} <button onClick={() => setActualizar(valor => valor + 1)}>Actualizar lista</button></p>}
-    <GestionUsuarios usuarios={usuarios} usuarioActualId={usuarioActualId} crear={crear} cambiarEstado={cambiarEstado} cambiarContrasena={cambiarContrasena} editar={editar} eliminar={eliminar} recargar={() => setActualizar(valor => valor + 1)} />
+    <GestionUsuarios key={usuarioActualId} cambiarMiContrasena={cambiarMiContrasena} usuarios={usuarios} usuarioActualId={usuarioActualId} crear={crear} cambiarEstado={cambiarEstado} cambiarContrasena={cambiarContrasena} editar={editar} eliminar={eliminar} recargar={() => setActualizar(valor => valor + 1)} />
     </main>
   </div>
 }
