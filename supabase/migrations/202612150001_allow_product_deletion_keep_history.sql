@@ -3,7 +3,7 @@
 
 begin;
 
-alter table public.inventario_movimientos
+alter table public.inventario_movimientosGIT_TERMINAL_PROMPT=1 GIT_ASKPASS= git -c credential.helper= push -u origin main
   add column if not exists producto_nombre text not null default '';
 
 update public.inventario_movimientos as movimiento
