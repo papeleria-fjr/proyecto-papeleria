@@ -173,7 +173,7 @@ export function GestionUsuarios({
                 setError('')
                 setCuentaClave(usuario)
               }}>Cambiar mi contraseña</button> : <><button className="user-manager-edit" disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion} onClick={() => iniciarEdicion(usuario)}>Editar</button><details className="user-manager-more"><summary aria-label={`Más acciones para ${usuario.nombre}`} title="Más acciones">⋮</summary><div className="user-manager-more-menu">
-              {(esAdmin || ['requester', 'director', 'cashier'].includes(usuario.rol)) &&
+              {(esAdmin || ['requester', 'director', 'cashier', 'admin'].includes(usuario.rol)) &&
                 <button className="user-manager-change-password" disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion}
                   onClick={evento => {
                     evento.currentTarget.closest('details')?.removeAttribute('open')

@@ -35,6 +35,7 @@ function obtenerClavePorDefecto(variableNueva: string, variableAnterior: string)
 }
 
 const rolesBasicosAdministrables = ['requester', 'director', 'cashier'] as const
+const rolesCambioContrasenaPorGestor = [...rolesBasicosAdministrables, 'admin'] as const
 const rolesAsignables = [...rolesBasicosAdministrables, 'user_manager', 'admin'] as const
 const rolesAdministrablesPorAdmin = [...rolesBasicosAdministrables, 'user_manager', 'admin'] as const
 const rolesAdministrablesPorGestor = [...rolesBasicosAdministrables, 'user_manager', 'admin'] as const
@@ -139,7 +140,7 @@ Deno.serve(async request => {
       .from('profiles').select('role').eq('user_id', userId).maybeSingle()
     if (targetError) return respuesta(500, { error: 'No se pudo consultar la cuenta seleccionada.' })
     if (!target) return respuesta(404, { error: 'No se encontró la cuenta seleccionada.' })
-    const permitidos = actor.role === 'admin' ? rolesAdministrablesPorAdmin : rolesBasicosAdministrables
+    const permitidos = actor.role === 'admin' ? rolesAdministrablesPorAdmin : rolesCambioContrasenaPorGestor
     if (!permitidos.some(rol => rol === target.role)) {
       return respuesta(403, { error: 'No tienes permiso para cambiar la contraseña de esta cuenta.' })
     }
@@ -282,8 +283,18 @@ Deno.serve(async request => {
 
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId)
     if (deleteError) {
-      console.error('No se pudo eliminar la cuenta:', deleteError.message)
-      return respuesta(409, { error: 'No se pudo eliminar la cuenta. Puede tener ventas o movimientos de inventario vinculados. Para conservar ese historial, edítala y cambia su estatus a Inactivo.' })
+      console.error('No se pudo eliminar la cuenta:', deleteError.code, deleteError.message)
+      const [ventas, movimientos] = await Promise.all([
+        supabaseAdmin.from('ventas').select('cajero_id', { count: 'exact', head: true }).eq('cajero_id', userId),
+        supabaseAdmin.from('inventario_movimientos').select('actor_id', { count: 'exact', head: true }).eq('actor_id', userId),
+      ])
+      const vinculados: string[] = []
+      if (ventas.count) vinculados.push('Ventas: ' + ventas.count)
+      if (movimientos.count) vinculados.push('Movimientos de inventario: ' + movimientos.count)
+      if (vinculados.length) {
+        return respuesta(409, { error: `La cuenta tiene historial vinculado. ${vinculados.join('. ')}. Para retirar el acceso y conservar el historial, elige ⋮ → Desactivar cuenta.` })
+      }
+      return respuesta(500, { error: 'Supabase no pudo eliminar la cuenta. Revisa los registros de Auth y Postgres a la hora del intento para identificar el motivo.' })
     }
     return respuesta(200, { message: 'La cuenta se eliminó correctamente.' })
   }
