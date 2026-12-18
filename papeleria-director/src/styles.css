@@ -212,3 +212,10 @@ body{background:#e8edf4}.header{background:#0b1f3a;border-bottom:3px solid #c99a
   .director-review-actions{flex-direction:column-reverse}
   .director-review-actions button{width:100%}
 }
+
+.director-auth-card > .director-brand > span {
+  min-width: 0;
+  white-space: normal;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
