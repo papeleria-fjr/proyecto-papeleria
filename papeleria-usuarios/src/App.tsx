@@ -135,6 +135,15 @@ export default function App() {
     return null
   }
 
+  const cambiarContrasena = async (userId: string, password: string): Promise<string | null> => {
+    if (!supabase) return 'No hay conexión con Supabase.'
+    const { data, error } = await supabase.functions.invoke('gestion-usuarios', {
+      body: { action: 'change_password', userId, password },
+    })
+    if (error) return errorFuncion(error, 'No se pudo cambiar la contraseña')
+    return data?.updated === true ? null : 'No se pudo confirmar el cambio de contraseña.'
+  }
+
   const eliminar = async (id: string): Promise<string | null> => {
     if (!supabase) return 'No hay conexión con Supabase.'
     const { data, error } = await supabase.functions.invoke('gestion-usuarios', { body: { action: 'delete', userId: id } })
@@ -175,7 +184,7 @@ export default function App() {
     </header>
     <main className="manager-main">
       {errorLista && <p className="user-manager-message error" role="alert">{errorLista} <button onClick={() => setActualizar(valor => valor + 1)}>Actualizar lista</button></p>}
-    <GestionUsuarios usuarios={usuarios} usuarioActualId={usuarioActualId} crear={crear} cambiarEstado={cambiarEstado} editar={editar} eliminar={eliminar} recargar={() => setActualizar(valor => valor + 1)} />
+    <GestionUsuarios usuarios={usuarios} usuarioActualId={usuarioActualId} crear={crear} cambiarEstado={cambiarEstado} cambiarContrasena={cambiarContrasena} editar={editar} eliminar={eliminar} recargar={() => setActualizar(valor => valor + 1)} />
     </main>
   </div>
 }

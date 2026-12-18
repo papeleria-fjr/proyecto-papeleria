@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useMemo, useState, type FormEvent } from 'react'
 import type { Rol, SeccionDirector, Usuario } from '../types'
 
 export type RolAdministrable = Extract<Rol, 'requester' | 'director' | 'cashier' | 'admin'>
@@ -26,6 +26,7 @@ export function GestionUsuarios({
   usuarioActualId,
   crear,
   cambiarEstado,
+  cambiarContrasena,
   editar,
   eliminar,
   recargar,
@@ -34,10 +35,13 @@ export function GestionUsuarios({
   usuarioActualId: string
   crear: (cuenta: NuevaCuenta) => Promise<string | null>
   cambiarEstado: (id: string, activo: boolean) => Promise<string | null>
+  cambiarContrasena: CambiarContrasena
   editar: (id: string, cuenta: EdicionCuenta) => Promise<string | null>
   eliminar: (id: string) => Promise<string | null>
   recargar: () => void
 }) {
+  const [cuentaClave, setCuentaClave] = useState<Usuario | null>(null)
+  const esAdmin = usuarios.some(usuario => usuario.id === usuarioActualId && usuario.rol === 'admin')
   const [formulario, setFormulario] = useState<NuevaCuenta>(formularioInicial)
   const [mostrarContrasena, setMostrarContrasena] = useState(false)
   const [busqueda, setBusqueda] = useState('')
@@ -160,12 +164,27 @@ export function GestionUsuarios({
             <div className="user-manager-account-role">{nombreRol(usuario.rol)}</div>
             <div className="user-manager-account-section">{usuario.seccionDirector || '—'}</div>
             <span className={`user-status ${usuario.estatus === 'Activo' ? 'user-active' : 'user-inactive'}`}>{usuario.estatus}</span>
-            <div className="user-manager-actions">{usuario.id === usuarioActualId ? <span className="user-manager-protected">Tu cuenta</span> : <><button className="user-manager-edit" disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion} onClick={() => iniciarEdicion(usuario)}>Editar</button><details className="user-manager-more"><summary aria-label={`Más acciones para ${usuario.nombre}`} title="Más acciones">⋮</summary><div className="user-manager-more-menu"><button className={usuario.estatus === 'Activo' ? 'user-manager-disable' : 'user-manager-enable'} disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion} onClick={() => void alternarEstado(usuario)}>{cambiandoEstado === usuario.id ? 'Guardando…' : usuario.estatus === 'Activo' ? 'Desactivar cuenta' : 'Activar cuenta'}</button><button className="user-manager-delete" disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion} onClick={() => void eliminarCuenta(usuario)}>{eliminando === usuario.id ? 'Eliminando…' : 'Eliminar usuario'}</button></div></details></>}</div>
+            <div className="user-manager-actions">{usuario.id === usuarioActualId ? <span className="user-manager-protected">Tu cuenta</span> : <><button className="user-manager-edit" disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion} onClick={() => iniciarEdicion(usuario)}>Editar</button><details className="user-manager-more"><summary aria-label={`Más acciones para ${usuario.nombre}`} title="Más acciones">⋮</summary><div className="user-manager-more-menu">
+              {(esAdmin || ['requester', 'director', 'cashier'].includes(usuario.rol)) &&
+                <button className="user-manager-change-password" disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion}
+                  onClick={evento => {
+                    evento.currentTarget.closest('details')?.removeAttribute('open')
+                    setMensaje('')
+                    setError('')
+                    setCuentaClave(usuario)
+                  }}>Cambiar contraseña</button>}
+              <button className={usuario.estatus === 'Activo' ? 'user-manager-disable' : 'user-manager-enable'} disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion} onClick={() => void alternarEstado(usuario)}>{cambiandoEstado === usuario.id ? 'Guardando…' : usuario.estatus === 'Activo' ? 'Desactivar cuenta' : 'Activar cuenta'}</button><button className="user-manager-delete" disabled={cambiandoEstado !== null || eliminando !== null || guardandoEdicion} onClick={() => void eliminarCuenta(usuario)}>{eliminando === usuario.id ? 'Eliminando…' : 'Eliminar usuario'}</button></div></details></>}</div>
           </article>)}
         </div>}
         <small className="user-manager-result-count">Mostrando {cuentasFiltradas.length} de {cuentas.length} usuarios</small>
       </section>
     </div>
+
+    {cuentaClave && <DialogoContrasena cuenta={cuentaClave} cambiar={cambiarContrasena}
+      cerrar={() => setCuentaClave(null)} alGuardar={() => {
+        setMensaje(`Se cambió la contraseña de ${cuentaClave.nombre}.`)
+        setCuentaClave(null)
+      }} />}
 
     {cuentaEditando && <div className="user-manager-modal-backdrop" onMouseDown={evento => { if (evento.target === evento.currentTarget && !guardandoEdicion) { setCuentaEditando(null); setErrorEdicion('') } }}>
       <section className="user-manager-modal" role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
@@ -181,4 +200,92 @@ export function GestionUsuarios({
       </section>
     </div>}
   </>
+}
+
+type CambiarContrasena = (id: string, password: string) => Promise<string | null>
+
+function generarContrasena() {
+  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*?'
+  const bytes = new Uint8Array(20)
+  let clave: string
+  do {
+    crypto.getRandomValues(bytes)
+    clave = Array.from(bytes, valor => alfabeto[valor % alfabeto.length]).join('')
+  } while (!/[A-Z]/.test(clave) || !/[a-z]/.test(clave) || !/\d/.test(clave) || !/\W/.test(clave))
+  return clave
+}
+
+function DialogoContrasena({ cuenta, cambiar, cerrar, alGuardar }: {
+  cuenta: Usuario
+  cambiar: CambiarContrasena
+  cerrar: () => void
+  alGuardar: () => void
+}) {
+  const dialogo = useRef<HTMLDialogElement>(null)
+  const [clave, setClave] = useState('')
+  const [confirmacion, setConfirmacion] = useState('')
+  const [visible, setVisible] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const modal = dialogo.current!
+    modal.showModal()
+    return () => modal.close()
+  }, [])
+
+  async function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    if (guardando) return
+    if (!clave.trim() || clave.length < 8) return setError('Escribe una contraseña de al menos 8 caracteres.')
+    if (clave !== confirmacion) return setError('Las contraseñas no coinciden.')
+    setGuardando(true)
+    setError('')
+    try {
+      const fallo = await cambiar(cuenta.id, clave)
+      if (fallo) setError(fallo)
+      else alGuardar()
+    } catch {
+      setError('No se pudo confirmar el cambio. Revisa la conexión.')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return <dialog ref={dialogo} className="user-manager-modal" aria-labelledby="password-title"
+    onCancel={evento => { evento.preventDefault(); if (!guardando) cerrar() }}>
+    <div className="user-manager-modal-heading">
+      <div><span>SEGURIDAD</span><h2 id="password-title">Cambiar contraseña</h2></div>
+      <button type="button" aria-label="Cerrar" disabled={guardando} onClick={cerrar}>×</button>
+    </div>
+    <form onSubmit={guardar}>
+      <div><strong>{cuenta.nombre}</strong><br />{cuenta.correo}</div>
+      <label>Nueva contraseña
+        <span className="user-manager-password">
+          <input required autoFocus autoComplete="new-password" minLength={8} maxLength={128} disabled={guardando}
+            type={visible ? 'text' : 'password'} value={clave} onChange={e => setClave(e.target.value)} />
+          <button type="button" aria-label="Mostrar ambas contraseñas" aria-pressed={visible}
+            onClick={() => setVisible(!visible)}>{visible ? 'Ocultar' : 'Mostrar'}</button>
+        </span>
+      </label>
+      <small className="user-manager-password-hint">De 8 a 128 caracteres.</small>
+      <label>Confirmar contraseña
+        <input required autoComplete="new-password" minLength={8} maxLength={128} disabled={guardando}
+          type={visible ? 'text' : 'password'} value={confirmacion} onChange={e => setConfirmacion(e.target.value)} />
+      </label>
+      <button className="user-manager-cancel" type="button" disabled={guardando} onClick={() => {
+        const nueva = generarContrasena()
+        setClave(nueva)
+        setConfirmacion(nueva)
+        setVisible(true)
+        setError('')
+      }}>Generar contraseña aleatoria</button>
+      <small>Guarda la nueva contraseña antes de confirmar. Después no podrás consultarla.</small>
+      {error && <p className="user-manager-message error" role="alert">{error}</p>}
+      <div className="user-manager-modal-actions">
+        <button className="user-manager-cancel" type="button" disabled={guardando} onClick={cerrar}>Cancelar</button>
+        <button className="user-manager-save" type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar contraseña'}</button>
+      </div>
+    </form>
+  </dialog>
 }

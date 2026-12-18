@@ -322,3 +322,7 @@
 .user-manager-more-menu .user-manager-disable:hover{background:#f8e9bd}
 .user-manager-more-menu .user-manager-delete{background:#fff0ef;color:#b42318}
 .user-manager-more-menu button:focus-visible,.user-manager-more summary:focus-visible{outline:3px solid #d4a32c80;outline-offset:2px}
+dialog.user-manager-modal{margin:auto;padding:0;width:min(560px,calc(100% - 36px));color:var(--navy);overflow-wrap:anywhere}
+dialog.user-manager-modal::backdrop{background:#0b1f3a80;backdrop-filter:blur(3px)}
+.user-manager-more-menu .user-manager-change-password{background:#eef2f8;color:var(--navy)}
+.user-manager-more-menu .user-manager-change-password:hover{background:#dce6f4}

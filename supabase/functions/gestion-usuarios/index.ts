@@ -126,6 +126,30 @@ Deno.serve(async request => {
     return respuesta(200, { user: { id: created.user.id, nombre, correo: email, rol: role, seccionDirector: role === 'director' ? seccionDirector : null, estatus: 'Activo' } })
   }
 
+  if (body.action === 'change_password') {
+    const userId = typeof body.userId === 'string' ? body.userId.trim().toLowerCase() : ''
+    const password = typeof body.password === 'string' ? body.password : ''
+    if (!uuidPattern.test(userId)) return respuesta(400, { error: 'Selecciona una cuenta válida.' })
+    if (userId === authResult.user.id) return respuesta(403, { error: 'No puedes cambiar tu propia contraseña desde este panel.' })
+    if (!password.trim() || password.length < 8 || password.length > 128) {
+      return respuesta(400, { error: 'Escribe una contraseña de entre 8 y 128 caracteres.' })
+    }
+
+    const { data: target, error: targetError } = await supabaseAdmin
+      .from('profiles').select('role').eq('user_id', userId).maybeSingle()
+    if (targetError) return respuesta(500, { error: 'No se pudo consultar la cuenta seleccionada.' })
+    if (!target) return respuesta(404, { error: 'No se encontró la cuenta seleccionada.' })
+    const permitidos = actor.role === 'admin' ? rolesAdministrablesPorAdmin : rolesBasicosAdministrables
+    if (!permitidos.some(rol => rol === target.role)) {
+      return respuesta(403, { error: 'No tienes permiso para cambiar la contraseña de esta cuenta.' })
+    }
+
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password })
+    if (error) return respuesta(400, { error: 'No se pudo actualizar la contraseña. Prueba con otra que cumpla los requisitos de seguridad.' })
+    console.info(JSON.stringify({ action: 'change_password', actorId: authResult.user.id, userId, timestamp: new Date().toISOString() }))
+    return respuesta(200, { updated: true })
+  }
+
   if (body.action === 'set_active') {
     const userId = typeof body.userId === 'string' ? body.userId.trim() : ''
     const activo = body.activo
